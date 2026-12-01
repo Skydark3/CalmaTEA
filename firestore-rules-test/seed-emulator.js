@@ -360,6 +360,16 @@ async function main() {
         ),
       );
     });
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      for (const engine of ['sequence','matching','motor','emotion','drag-drop','pictogram','tracing','timer']) {
+        const source = await require('firebase/firestore').getDoc(doc(db, 'activities', `activity-${engine}`));
+        await setDoc(doc(db, 'activities', `rc02-legacy-unconfigured-${engine}`), {
+          ...source.data(), title: `Heredada local ${engine}`, configuration: {},
+        });
+      }
+    });
+    await require('./rc02-fixtures')(testEnv);
   } finally {
     await testEnv.cleanup();
   }

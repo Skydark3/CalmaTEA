@@ -66,16 +66,20 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     );
   }
 
-  Future<void> _confirmDeletePatient() async {
+  Future<void> _confirmArchivePatient() async {
     if (_isDeleting) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Eliminar paciente'),
-        content: const Text(
-          '¿Estás seguro de que deseas eliminar este paciente? Esta acción no se puede deshacer.',
+        title: Text(
+          _child.isArchived ? 'Reactivar paciente' : 'Archivar paciente',
+        ),
+        content: Text(
+          _child.isArchived
+              ? 'El paciente podrá volver a iniciar sus actividades disponibles.'
+              : 'Se conservarán sus datos e historial. No podrá iniciar nuevas actividades; una sesión ya abierta podrá cerrarse.',
         ),
         actions: [
           TextButton(
@@ -84,8 +88,8 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Eliminar'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+            child: Text(_child.isArchived ? 'Reactivar' : 'Archivar'),
           ),
         ],
       ),
@@ -95,26 +99,34 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
     setState(() => _isDeleting = true);
 
     try {
-      await _childService.deleteChild(_child.id, _child.psychologistId);
+      final archived = !_child.isArchived;
+      await _childService.setChildArchived(
+        _child.id,
+        _child.psychologistId,
+        archived: archived,
+      );
       if (!mounted) return;
-
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop(true);
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Paciente eliminado correctamente'),
+      setState(() {
+        _child = _child.copyWith(isArchived: archived);
+        _isDeleting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            archived
+                ? 'Paciente archivado correctamente'
+                : 'Paciente reactivado correctamente',
+          ),
           backgroundColor: AppColors.success,
         ),
       );
-    } catch (error, stackTrace) {
-      debugPrint('Error al eliminar paciente: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (_) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'No pudimos eliminar al paciente. Inténtalo nuevamente.',
+            'No pudimos cambiar el archivo del paciente. Inténtalo nuevamente.',
           ),
           backgroundColor: AppColors.error,
         ),
@@ -159,7 +171,7 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
         text: 'Asignar terapia',
         icon: Icons.add_rounded,
         isOutlined: true,
-        onPressed: _isDeleting ? null : _openCreateTherapy,
+        onPressed: _isDeleting || _child.isArchived ? null : _openCreateTherapy,
       ),
     );
   }
@@ -420,13 +432,17 @@ class _PatientDetailScreenState extends State<PatientDetailScreen> {
               SizedBox(
                 width: double.infinity,
                 child: CalmaTeaButton(
-                  text: 'Eliminar paciente',
-                  icon: Icons.delete_outline_rounded,
+                  text: _child.isArchived
+                      ? 'Reactivar paciente'
+                      : 'Archivar paciente',
+                  icon: _child.isArchived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
                   isOutlined: true,
                   isLoading: _isDeleting,
                   backgroundColor: AppColors.error,
                   textColor: AppColors.error,
-                  onPressed: _confirmDeletePatient,
+                  onPressed: _confirmArchivePatient,
                 ),
               ),
               const SizedBox(height: 12),

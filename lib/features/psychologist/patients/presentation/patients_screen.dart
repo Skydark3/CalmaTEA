@@ -30,7 +30,6 @@ class _PatientsScreenState extends State<PatientsScreen> {
 
   Stream<List<ChildModel>> _createChildrenStream() {
     final psychologistId = FirebaseAuth.instance.currentUser?.uid;
-    debugPrint('psychologistId: $psychologistId');
     if (psychologistId == null) {
       return Stream<List<ChildModel>>.error(
         StateError('No hay un psicólogo autenticado.'),

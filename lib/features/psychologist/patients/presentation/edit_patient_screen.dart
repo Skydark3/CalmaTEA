@@ -136,6 +136,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
         notes: notes.isEmpty ? null : notes,
         photoUrl: widget.child.photoUrl,
         createdAt: widget.child.createdAt,
+        isArchived: widget.child.isArchived,
         updatedAt: DateTime.now(),
       );
 

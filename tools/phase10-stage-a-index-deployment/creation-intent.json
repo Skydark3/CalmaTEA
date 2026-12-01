@@ -1,0 +1,27 @@
+{
+  "authorizedAtUserRequest": true,
+  "attemptedAtUtc": "2026-11-21T18:06:18.534Z",
+  "projectId": "calmatea-4c781",
+  "databaseId": "(default)",
+  "method": "POST",
+  "url": "https://firestore.googleapis.com/v1/projects/calmatea-4c781/databases/(default)/collectionGroups/sessions/indexes",
+  "body": {
+    "queryScope": "COLLECTION",
+    "fields": [
+      {
+        "fieldPath": "psychologistId",
+        "order": "ASCENDING"
+      },
+      {
+        "fieldPath": "childId",
+        "order": "ASCENDING"
+      },
+      {
+        "fieldPath": "startedAt",
+        "order": "DESCENDING"
+      }
+    ]
+  },
+  "automaticRetries": 0,
+  "documentWrites": 0
+}

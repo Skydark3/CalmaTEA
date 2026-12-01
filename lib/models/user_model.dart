@@ -24,6 +24,8 @@ class UserModel {
   final String email;
   final UserRole role;
   final String? childId;
+  final String? linkedPsychologistId;
+  final DateTime? linkedChildCreatedAt;
   final DateTime createdAt;
 
   const UserModel({
@@ -32,6 +34,8 @@ class UserModel {
     required this.email,
     required this.role,
     this.childId,
+    this.linkedPsychologistId,
+    this.linkedChildCreatedAt,
     required this.createdAt,
   });
 
@@ -41,12 +45,24 @@ class UserModel {
     return linkedId != null && linkedId.isNotEmpty && !linkedId.contains('/');
   }
 
+  /// La validez real de estas anclas la comprueban las reglas, no el widget.
+  bool get hasVerifiedChildBinding =>
+      role != UserRole.child ||
+      (hasValidChildLink &&
+          linkedPsychologistId != null &&
+          linkedPsychologistId!.trim().isNotEmpty &&
+          linkedPsychologistId!.trim() == linkedPsychologistId &&
+          !linkedPsychologistId!.contains('/') &&
+          linkedChildCreatedAt != null);
+
   UserModel copyWith({
     String? id,
     String? name,
     String? email,
     UserRole? role,
     String? childId,
+    String? linkedPsychologistId,
+    DateTime? linkedChildCreatedAt,
     DateTime? createdAt,
   }) {
     return UserModel(
@@ -55,6 +71,8 @@ class UserModel {
       email: email ?? this.email,
       role: role ?? this.role,
       childId: childId ?? this.childId,
+      linkedPsychologistId: linkedPsychologistId ?? this.linkedPsychologistId,
+      linkedChildCreatedAt: linkedChildCreatedAt ?? this.linkedChildCreatedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -66,6 +84,10 @@ class UserModel {
       'email': email,
       'role': role.name,
       if (childId != null) 'childId': childId,
+      if (linkedPsychologistId != null)
+        'linkedPsychologistId': linkedPsychologistId,
+      if (linkedChildCreatedAt != null)
+        'linkedChildCreatedAt': linkedChildCreatedAt!.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -96,6 +118,12 @@ class UserModel {
       email: map['email'] as String? ?? '',
       role: userRole,
       childId: childId,
+      linkedPsychologistId: map['linkedPsychologistId'] is String
+          ? map['linkedPsychologistId'] as String
+          : null,
+      linkedChildCreatedAt: map['linkedChildCreatedAt'] is String
+          ? DateTime.tryParse(map['linkedChildCreatedAt'] as String)
+          : null,
       createdAt: parsedCreatedAt,
     );
   }

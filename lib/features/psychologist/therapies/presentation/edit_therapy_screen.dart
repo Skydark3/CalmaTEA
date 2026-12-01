@@ -286,6 +286,8 @@ class _EditTherapyScreenState extends State<EditTherapyScreen> {
                 initialValue: _status,
                 decoration: const InputDecoration(
                   labelText: 'Estado',
+                  helperText: 'Pausada o Finalizada impiden nuevas ejecuciones; no borran el historial.',
+                  helperMaxLines: 3,
                   prefixIcon: Icon(Icons.info_outline_rounded),
                 ),
                 isExpanded: true,

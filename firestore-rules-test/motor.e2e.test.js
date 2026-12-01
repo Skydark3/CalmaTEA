@@ -179,6 +179,9 @@ describe("Motor persistence against local Firebase emulators", () => {
         collection(db, "activityResults"),
         where("childUserId", "==", uid),
         where("childId", "==", childId),
+        where("psychologistId", "==", interruptedSession.data().psychologistId),
+        where("therapyId", "==", interruptedSession.data().therapyId),
+        where("activityId", "==", interruptedSession.data().activityId),
       ),
     );
     assert.equal(ownResults.size, 2);

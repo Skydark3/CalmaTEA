@@ -1,0 +1,87 @@
+{
+  "checkedAtUtc": "2026-11-21T18:38:24.640Z",
+  "mode": "--after-audit",
+  "projectId": "calmatea-4c781",
+  "databaseId": "(default)",
+  "preflight": "PASS",
+  "metadata": {
+    "checkedAtUtc": "2026-11-21T18:38:19.732Z",
+    "mode": "--ready",
+    "projectId": "calmatea-4c781",
+    "databaseId": "(default)",
+    "databaseLocation": "southamerica-west1",
+    "releaseName": "projects/calmatea-4c781/releases/cloud.firestore",
+    "rulesetName": "projects/calmatea-4c781/rulesets/e906613f-fbdc-43c0-abbc-d548cfeeac45",
+    "releaseUpdateTime": "2026-10-08T18:50:32.162159Z",
+    "rulesSha256": "d3d6661464da65f0101bbc1304e1c452527f57d59216be8ec4e52d8cfe77029e",
+    "indexes": [
+      {
+        "collectionGroup": "sessions",
+        "queryScope": "COLLECTION",
+        "fields": [
+          {
+            "fieldPath": "psychologistId",
+            "order": "ASCENDING"
+          },
+          {
+            "fieldPath": "childId",
+            "order": "ASCENDING"
+          },
+          {
+            "fieldPath": "startedAt",
+            "order": "DESCENDING"
+          }
+        ],
+        "state": "READY"
+      }
+    ],
+    "fieldPolicyMatchesBackup": true,
+    "releaseStableDuringRead": true,
+    "applicationDocumentsRead": 0,
+    "firebaseWrites": 0,
+    "metadataMethods": [
+      "GET"
+    ]
+  },
+  "index": {
+    "name": "projects/calmatea-4c781/databases/(default)/collectionGroups/sessions/indexes/CICAgOjXh4EK",
+    "queryScope": "COLLECTION",
+    "fields": [
+      {
+        "fieldPath": "psychologistId",
+        "order": "ASCENDING"
+      },
+      {
+        "fieldPath": "childId",
+        "order": "ASCENDING"
+      },
+      {
+        "fieldPath": "startedAt",
+        "order": "DESCENDING"
+      },
+      {
+        "fieldPath": "__name__",
+        "order": "DESCENDING"
+      }
+    ],
+    "state": "READY",
+    "density": "SPARSE_ALL"
+  },
+  "originalPackageIntact": true,
+  "revisedPackageIntact": true,
+  "stageAEvidenceIntact": true,
+  "originalManifestSha256": "dfe213b2fbd8a2e9b67bab793ce7e029a60d55f9e5eef49394fb06e7de15c737",
+  "revisedManifestSha256": "fb16d9ae725df294281f1a820cfcbdb509dd9705d9b4776948dd6162f88cd90c",
+  "originalTrackedFiles": 38,
+  "candidateHashes": {
+    "candidate/firestore.rules": "5eb5bc27e86afb3d5509bd6d5ace1beacb1de0f8bf4106c3b558434a0afb089f",
+    "candidate/firestore.indexes.json": "0851e25b02ee6d4084a3f0b2836e298bb96b3d3cd0ac8a877ab135b2a02480d7",
+    "rollback/firestore.rules": "2f0488588b40bdf9965d528f79ae38198f6887001e7824a4f8528287f8a2f6bb",
+    "firebase.rules.json": "27e1a8029e87cf948e9ab99c10012183db85cae6c5a5ad16db685db8ec141216",
+    "firebase.indexes.json": "2bf6e43d35265545a039300f3d76fa6886b864a2ee9ff01be43d99d56f3ff717",
+    "firebase.rollback.json": "59a6cf881d1851e03f94e63e5a43011f206927e236e49cc4e5583121f35186e4"
+  },
+  "configurationHasNoHooksOrOtherServices": true,
+  "productionWrites": 0,
+  "productionDocumentReads": 0
+}

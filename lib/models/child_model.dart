@@ -8,6 +8,7 @@ class ChildModel {
   final String? photoUrl;
   final DateTime createdAt;
   final DateTime? updatedAt;
+  final bool isArchived;
 
   const ChildModel({
     required this.id,
@@ -19,6 +20,7 @@ class ChildModel {
     this.photoUrl,
     required this.createdAt,
     this.updatedAt,
+    this.isArchived = false,
   });
 
   /// Edad calculada dinámicamente según la fecha de nacimiento.
@@ -43,6 +45,7 @@ class ChildModel {
     String? photoUrl,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? isArchived,
   }) {
     return ChildModel(
       id: id ?? this.id,
@@ -54,6 +57,7 @@ class ChildModel {
       photoUrl: photoUrl ?? this.photoUrl,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 
@@ -68,10 +72,14 @@ class ChildModel {
       'photoUrl': photoUrl,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'isArchived': isArchived,
     };
   }
 
   factory ChildModel.fromMap(Map<String, dynamic> map, {String? id}) {
+    if (map.containsKey('isArchived') && map['isArchived'] is! bool) {
+      throw const FormatException('Estado de archivo de paciente inválido.');
+    }
     final rawBirthDate = map['birthDate'];
     DateTime parsedBirthDate;
     if (rawBirthDate is String) {
@@ -104,6 +112,7 @@ class ChildModel {
       photoUrl: map['photoUrl'] as String?,
       createdAt: parsedCreatedAt,
       updatedAt: parsedUpdatedAt,
+      isArchived: map['isArchived'] == true,
     );
   }
 }

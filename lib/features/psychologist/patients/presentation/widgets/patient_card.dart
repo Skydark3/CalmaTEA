@@ -50,6 +50,11 @@ class PatientCard extends StatelessWidget {
                         color: AppColors.textPrimary,
                       ),
                     ),
+                    if (patient.isArchived)
+                      const Text(
+                        'Archivado',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     const SizedBox(height: 4),
                     Text(
                       '${patient.age} ${patient.age == 1 ? 'año' : 'años'}',

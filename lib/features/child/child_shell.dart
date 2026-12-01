@@ -5,6 +5,7 @@ import '../../core/config/phase10_feature_flags.dart';
 import '../../core/theme/app_colors.dart';
 import '../activities/execution/activity_execution_router.dart';
 import '../../models/activity_model.dart';
+import '../../models/activity_execution_session_model.dart';
 import '../../models/user_model.dart';
 import 'activities/child_activities_screen.dart';
 import 'activities/execution/activity_preview_router.dart';
@@ -53,6 +54,9 @@ class ChildShell extends StatefulWidget {
   final Stream<List<ActivityModel>> activitiesStream;
   final Future<void> Function() onSignOut;
   final ActivityExecutionRouter? executionRouter;
+  final Stream<ActivityExecutionSessionModel?>? activeSessionStream;
+  final Future<void> Function(String)? onInterruptSession;
+  final Future<ActivityModel> Function(String)? authorizePreview;
 
   const ChildShell({
     super.key,
@@ -60,6 +64,9 @@ class ChildShell extends StatefulWidget {
     required this.activitiesStream,
     required this.onSignOut,
     this.executionRouter,
+    this.activeSessionStream,
+    this.onInterruptSession,
+    this.authorizePreview,
   });
 
   @override
@@ -91,6 +98,9 @@ class _ChildShellState extends State<ChildShell> {
       ChildActivitiesScreen(
         activitiesStream: widget.activitiesStream,
         executionRouter: _executionRouter,
+        activeSessionStream: widget.activeSessionStream,
+        onInterruptSession: widget.onInterruptSession,
+        authorizePreview: widget.authorizePreview,
       ),
       ChildProfileScreen(user: widget.user, onSignOut: widget.onSignOut),
     ];

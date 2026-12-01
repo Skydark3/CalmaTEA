@@ -1,0 +1,12 @@
+{
+  "firestore": {
+    "rules": "tools/phase10-release-candidate-2026-11-21/candidate/firestore.rules",
+    "indexes": "tools/phase10-release-candidate-2026-11-21/candidate/firestore.indexes.json"
+  },
+  "emulators": {
+    "auth": {"host": "127.0.0.1", "port": 9099},
+    "firestore": {"host": "127.0.0.1", "port": 8080},
+    "ui": {"enabled": false},
+    "singleProjectMode": true
+  }
+}

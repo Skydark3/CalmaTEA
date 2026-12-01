@@ -1,0 +1,97 @@
+{
+  "projectId": "demo-calmatea-local",
+  "outcomes": [
+    {
+      "test": "R01 normal completion is unique and releases its matching lock",
+      "state": "passed"
+    },
+    {
+      "test": "R02 forbids patient deletion with history and retains the history prerequisite",
+      "state": "passed"
+    },
+    {
+      "test": "R03 forbids therapy deletion and retains the ability to cancel activities",
+      "state": "passed"
+    },
+    {
+      "test": "R04 archiving a patient during execution allows atomic completion, not new starts",
+      "state": "passed"
+    },
+    {
+      "test": "R05 pausing a therapy during execution allows explicit interruption and retains documents",
+      "state": "passed"
+    },
+    {
+      "test": "R06 cancellation permits existing completion and denies a new execution",
+      "state": "passed"
+    },
+    {
+      "test": "R07 denies child reads and starts for a preexisting orphan in children",
+      "state": "passed"
+    },
+    {
+      "test": "R08 denies child reads and starts for a preexisting orphan in therapies",
+      "state": "passed"
+    },
+    {
+      "test": "R09 concurrent patient deactivation/start preserves a resolvable, ordered state",
+      "state": "passed"
+    },
+    {
+      "test": "R10 concurrent therapy deactivation/start preserves a resolvable, ordered state",
+      "state": "passed"
+    },
+    {
+      "test": "R11 a stale empty-session check cannot cause parent loss during a later archive",
+      "state": "passed"
+    },
+    {
+      "test": "R12 archived records remain isolated and accessible to their authorized child and owner",
+      "state": "passed"
+    },
+    {
+      "test": "R13 prevents ID reuse and rejects an old child binding after legacy forced replacement",
+      "state": "passed"
+    },
+    {
+      "test": "R14 archived results remain immutable, single and historical",
+      "state": "passed"
+    },
+    {
+      "test": "R15 denies foreign destruction, activity type changes and clinical fields in query scopes",
+      "state": "passed"
+    },
+    {
+      "test": "rejects missing, mismatched and same-owner stale identity anchors",
+      "state": "passed"
+    },
+    {
+      "test": "protects patient creation generation against client backdating or mutation",
+      "state": "passed"
+    },
+    {
+      "test": "legacy missing archive field remains active but forged scope availability grants nothing",
+      "state": "passed"
+    },
+    {
+      "test": "denies a new assigned activity with an empty configuration",
+      "state": "passed"
+    },
+    {
+      "test": "the child cannot forge or repair its own trusted identity anchors",
+      "state": "passed"
+    },
+    {
+      "test": "a missing activity denies session, result and lock access without client cleanup",
+      "state": "passed"
+    },
+    {
+      "test": "a mismatched therapy owner denies existing session and lock access",
+      "state": "passed"
+    },
+    {
+      "test": "an inconsistent lock cannot be read, overwritten or deleted by a child",
+      "state": "passed"
+    }
+  ]
+}

@@ -14,6 +14,8 @@ void main() {
     email: '${role.name}@example.test',
     role: role,
     childId: childId,
+    linkedPsychologistId: childId == null ? null : 'professional-uid',
+    linkedChildCreatedAt: childId == null ? null : DateTime(2026),
     createdAt: DateTime(2026),
   );
 

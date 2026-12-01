@@ -242,6 +242,10 @@ describe("professional activity history against Auth and Firestore emulators", (
     });
   });
 
+  before(async () => {
+    await require('./rc02-fixtures')(testEnv, {missingTherapies: true});
+  });
+
   after(async () => {
     for (const app of apps) {
       const auth = getAuth(app);

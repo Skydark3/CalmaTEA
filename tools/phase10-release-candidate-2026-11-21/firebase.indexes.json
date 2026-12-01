@@ -1,0 +1,3 @@
+{
+  "firestore": {"database": "(default)", "indexes": "candidate/firestore.indexes.json"}
+}

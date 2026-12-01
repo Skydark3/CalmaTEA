@@ -1,0 +1,18 @@
+{
+  "checkedAtUtc": "2026-11-18T00:08:32.589Z",
+  "checkedAtLocal": "2026-11-17T19:08:32.589-05:00",
+  "projectId": "calmatea-4c781",
+  "releaseName": "projects/calmatea-4c781/releases/cloud.firestore",
+  "rulesetName": "projects/calmatea-4c781/rulesets/e906613f-fbdc-43c0-abbc-d548cfeeac45",
+  "releaseUpdateTime": "2026-10-08T18:50:32.162159Z",
+  "backupFile": "tools/phase10-preflight-2026-11-01/backup/firestore.rules",
+  "backupSha256": "d3d6661464da65f0101bbc1304e1c452527f57d59216be8ec4e52d8cfe77029e",
+  "publishedSha256": "d3d6661464da65f0101bbc1304e1c452527f57d59216be8ec4e52d8cfe77029e",
+  "byteIdentical": true,
+  "normalizationRequired": false,
+  "releaseStableDuringRead": true,
+  "metadataGetRequests": 3,
+  "applicationDocumentsRead": 0,
+  "firebaseWrites": 0,
+  "motorCorrectionExecuted": false
+}

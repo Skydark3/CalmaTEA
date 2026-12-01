@@ -1,0 +1,53 @@
+{
+  "projectId": "demo-calmatea-local",
+  "candidateRulesSha256": "5eb5bc27e86afb3d5509bd6d5ace1beacb1de0f8bf4106c3b558434a0afb089f",
+  "observations": [
+    {
+      "risk": "PATIENT_DELETED_HISTORY_PARENT_MISSING",
+      "rawHistoryRetained": true,
+      "dartHistoryRequiresExistingPatient": true,
+      "missingParentGetPermissionDenied": true
+    },
+    {
+      "risk": "THERAPY_DELETED_CANNOT_CANCEL_RETAINED_ACTIVITY",
+      "dependentDocumentsRetained": true
+    },
+    {
+      "risk": "ACTIVE_PATIENT_DELETION_ALLOWED",
+      "lockNotAutomaticallyClosed": true,
+      "legitimateCompletionStillAllowed": true
+    },
+    {
+      "risk": "EXECUTION_AFTER_PARENT_DELETION",
+      "deletedCollection": "children",
+      "assignedActivityStillReadable": true,
+      "newSessionAllowed": true
+    },
+    {
+      "risk": "CONCURRENT_PARENT_DELETE_AND_START",
+      "deletedCollection": "children",
+      "bothCommitted": true
+    },
+    {
+      "risk": "EXECUTION_AFTER_PARENT_DELETION",
+      "deletedCollection": "therapies",
+      "assignedActivityStillReadable": true,
+      "newSessionAllowed": true
+    },
+    {
+      "risk": "CONCURRENT_PARENT_DELETE_AND_START",
+      "deletedCollection": "therapies",
+      "bothCommitted": true
+    },
+    {
+      "crossPatientReadLeakWithoutIdReuseObserved": false,
+      "legitimateRawResultAccessRetained": true
+    },
+    {
+      "risk": "EXPLICIT_DELETED_PATIENT_ID_REUSE",
+      "oldChildLinkUnchanged": true,
+      "oldChildCanReadNewOwnerActivityAfterIdReuse": true,
+      "requiresExplicitIdReuseNotRandomAutoIdCollision": true
+    }
+  ]
+}

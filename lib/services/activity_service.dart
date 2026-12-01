@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../features/activities/config/activity_configuration_factory.dart';
+import '../features/activities/config/models/activity_configurations.dart';
 import '../models/activity_model.dart';
 import 'firestore_service.dart';
 
@@ -53,19 +54,17 @@ class ActivityService {
         activity.configuration,
       );
       if (configuration == null || !configuration.isValid) {
-        throw ArgumentError.value(
-          activity.configuration,
-          'configuration',
+        throw ArgumentError(
           'La actividad debe tener una configuracion valida antes de asignarse.',
         );
       }
     } on ArgumentError {
       rethrow;
     } catch (error) {
-      throw ArgumentError.value(
-        activity.configuration,
-        'configuration',
-        'La configuracion no corresponde al tipo ${activity.type.name}: $error',
+      // Los formularios pueden registrar esta excepción. No incluir el mapa
+      // clínico ni el texto de la excepción original en los logs.
+      throw ArgumentError(
+        'La configuracion no corresponde al tipo ${activity.type.name}.',
       );
     }
   }
@@ -137,6 +136,63 @@ class ActivityService {
     });
   }
 
+  /// Completa exclusivamente la configuración de una Motor asignada y vacía.
+  ///
+  /// Cada intento vuelve a validar el documento leído por la transacción.
+  /// No altera metadatos, no crea documentos y rechaza una segunda aplicación,
+  /// incluso si la configuración guardada coincide con la solicitada.
+  /// Las reglas Firestore siguen siendo la autoridad de autenticación/acceso.
+  Future<void> configureUnconfiguredAssignedMotorActivity({
+    required String activityId,
+    required String psychologistId,
+    required String childId,
+    required String therapyId,
+    required MotorActivityConfig configuration,
+  }) async {
+    for (final entry in {
+      'activityId': activityId,
+      'psychologistId': psychologistId,
+      'childId': childId,
+      'therapyId': therapyId,
+    }.entries) {
+      if (entry.value.isEmpty ||
+          entry.value.trim() != entry.value ||
+          entry.value.contains('/')) {
+        throw ArgumentError('Identificador inválido: ${entry.key}.');
+      }
+    }
+
+    // Copia defensiva: la lista del llamador no puede cambiar durante un await.
+    final validated = MotorActivityConfig.fromMap(configuration.toMap());
+    if (!validated.isValid) {
+      throw ArgumentError('La configuración Motor no es válida.');
+    }
+    final newConfiguration = validated.toMap();
+    final reference = _activities.doc(activityId);
+
+    await _firestoreService.instance.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(reference);
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null || snapshot.id != activityId) {
+        throw StateError('La actividad esperada no existe.');
+      }
+      if (data['psychologistId'] != psychologistId ||
+          data['childId'] != childId ||
+          data['therapyId'] != therapyId ||
+          data['type'] != ActivityType.motor.name ||
+          data['status'] != ActivityStatus.assigned.name) {
+        throw StateError(
+          'La actividad ya no cumple las condiciones esperadas.',
+        );
+      }
+      final currentConfiguration = data['configuration'];
+      if (currentConfiguration is! Map || currentConfiguration.isNotEmpty) {
+        throw StateError('La configuración ya no es un mapa vacío.');
+      }
+      transaction.update(reference, {'configuration': newConfiguration});
+    });
+  }
+
   /// Conserva la firma por compatibilidad, pero nunca borra documentos.
   /// Para retirar una actividad, usar updateActivity con status cancelled.
   Future<void> deleteActivity(String activityId, String psychologistId) async {
@@ -194,6 +250,21 @@ class ActivityService {
         data['childId'] != childId) {
       throw StateError(
         'Terapia no encontrada para el psicologo y paciente indicados.',
+      );
+    }
+    if (data['status'] != 'active') {
+      throw StateError(
+        'La terapia debe estar activa para asignar actividades.',
+      );
+    }
+    final patient = await _firestoreService.childrenCollection
+        .doc(childId)
+        .get();
+    if (!patient.exists ||
+        patient.data()?['psychologistId'] != psychologistId ||
+        patient.data()?['isArchived'] == true) {
+      throw StateError(
+        'El paciente no está disponible para nuevas actividades.',
       );
     }
   }

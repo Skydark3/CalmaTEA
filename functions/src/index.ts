@@ -1,6 +1,6 @@
 import {initializeApp} from "firebase-admin/app";
 import {getAuth} from "firebase-admin/auth";
-import {FieldValue, getFirestore} from "firebase-admin/firestore";
+import {FieldValue, getFirestore, Timestamp} from "firebase-admin/firestore";
 import {logger} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 
@@ -53,6 +53,7 @@ export const provisionChildAccount = onCall(
     if (
       !childSnapshot.exists ||
       child?.psychologistId !== psychologistId ||
+      !(child.createdAt instanceof Timestamp) || child.isArchived === true ||
       typeof child.fullName !== "string" ||
       child.fullName.trim().length === 0
     ) {
@@ -112,6 +113,8 @@ export const provisionChildAccount = onCall(
         email: input.email,
         role: "child",
         childId: input.childId,
+        linkedPsychologistId: psychologistId,
+        linkedChildCreatedAt: child.createdAt,
         createdAt: FieldValue.serverTimestamp(),
       });
       batch.set(

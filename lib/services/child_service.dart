@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 
 import '../models/child_model.dart';
 import 'firestore_service.dart';
@@ -28,6 +27,7 @@ class ChildService {
       'photoUrl': child.photoUrl,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
+      'isArchived': false,
     });
 
     return document.id;
@@ -46,9 +46,7 @@ class ChildService {
         .where('psychologistId', isEqualTo: psychologistId)
         .snapshots()
         .map((snapshot) {
-          debugPrint('documents received: ${snapshot.docs.length}');
           final children = snapshot.docs.map((document) {
-            debugPrint('child document: ${document.id}');
             return _childFromDocument(document);
           }).toList();
           return _sortedChildren(children);
@@ -79,8 +77,20 @@ class ChildService {
   }
 
   Future<void> deleteChild(String childId, String psychologistId) async {
+    throw StateError('Los pacientes se archivan; no se eliminan físicamente.');
+  }
+
+  /// Conserva identidad e historial. Una sesión ya iniciada puede cerrarse.
+  Future<void> setChildArchived(
+    String childId,
+    String psychologistId, {
+    required bool archived,
+  }) async {
     final document = await _ownedChildDocument(childId, psychologistId);
-    await document.reference.delete();
+    await document.reference.update({
+      'isArchived': archived,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
   }
 
   Query<Map<String, dynamic>> _childQuery(

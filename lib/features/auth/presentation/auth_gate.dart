@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../../../models/activity_model.dart';
+import '../../../core/config/phase10_feature_flags.dart';
+import '../../../models/activity_execution_session_model.dart';
+import '../../../services/activity_execution_session_service.dart';
 import '../../../models/user_model.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/child_activity_service.dart';
@@ -70,6 +73,8 @@ class UserProfileResolver extends StatefulWidget {
 class _UserProfileResolverState extends State<UserProfileResolver> {
   AuthService? _authServiceInstance;
   ChildActivityService? _childActivityServiceInstance;
+  ActivityExecutionSessionService? _executionServiceInstance;
+  Stream<ActivityExecutionSessionModel?>? _activeSessionStream;
   UserModel? _profile;
   Object? _profileError;
   bool _isLoading = true;
@@ -90,6 +95,7 @@ class _UserProfileResolverState extends State<UserProfileResolver> {
   void didUpdateWidget(covariant UserProfileResolver oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.uid != widget.uid) {
+      _activeSessionStream = null;
       _loadProfile();
     }
   }
@@ -149,7 +155,8 @@ class _UserProfileResolverState extends State<UserProfileResolver> {
         return widget.authenticatedShellBuilder?.call(userModel) ??
             PsychologistShell(user: userModel);
       case UserRole.child:
-        if (!userModel.hasValidChildLink) {
+        if (!userModel.hasValidChildLink ||
+            !userModel.hasVerifiedChildBinding) {
           return _InvalidChildLinkView(
             onRetry: _loadProfile,
             onSignOut: widget.onSignOut ?? _authService.signOut,
@@ -162,6 +169,20 @@ class _UserProfileResolverState extends State<UserProfileResolver> {
                   widget.childActivitiesStream ??
                   _childActivityService.watchAvailableActivities(),
               onSignOut: widget.onSignOut ?? _authService.signOut,
+              authorizePreview: Phase10Features.activityPreviewEnabled
+                  ? _childActivityService.getAvailableActivity
+                  : null,
+              activeSessionStream: Phase10Features.activityExecutionEnabled
+                  ? (_activeSessionStream ??=
+                        (_executionServiceInstance ??=
+                                ActivityExecutionSessionService())
+                            .watchOwnActiveSession())
+                  : null,
+              onInterruptSession: Phase10Features.activityExecutionEnabled
+                  ? (_executionServiceInstance ??=
+                            ActivityExecutionSessionService())
+                        .interruptSession
+                  : null,
             );
     }
   }
@@ -258,7 +279,7 @@ class _InvalidChildLinkView extends StatelessWidget {
                 const EmptyState(
                   icon: Icons.link_off_rounded,
                   title: 'Cuenta sin vinculación',
-                  message: 'Esta cuenta de paciente no está vinculada correctamente.',
+                  message: 'El vínculo de esta cuenta necesita verificación del profesional. No se modificó la cuenta.',
                 ),
                 const SizedBox(height: 24),
                 Row(

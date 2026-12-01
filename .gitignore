@@ -46,3 +46,54 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Android packages and local deliverables (keep the files on disk).
+*.apk
+*.aab
+/entregables/
+
+# Generated dependencies, caches and compiled output.
+node_modules/
+/functions/lib/
+.firebase/
+.gradle/
+*.dill
+*.tsbuildinfo
+
+# Local credentials, private keys and signing material.
+.env
+.env.*
+!.env.example
+!.env.template
+application_default_credentials.json
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+local.properties
+.codex/
+.agents/
+.aws/
+
+# Private production inventories, screenshots and operational receipts.
+# These remain local; do not publish existing account/document identifiers.
+/tools/demo-functional-evidence-2026-11-30/
+/tools/demo-functional-preflight-2026-11-30/
+/tools/phase10-android-final-evidence/
+/tools/motor-config-emulator/REAL-MOTOR-CORRECTION.md
+/tools/motor-config-emulator/authorized-motor-expression.txt
+/tools/motor-config-emulator/correct-authorized-real-motor.cjs
+/tools/motor-config-emulator/real-motor-*.json
+/tools/phase10-pending-preview-drafts/creation-record.json
+/tools/phase10-pending-preview-drafts/read-installed-drafts.ps1
+
+# Local audit test depends on the private production inventory above.
+# Portable engine/configuration tests remain versioned.
+/test/demo_existing_preview_configurations_test.dart

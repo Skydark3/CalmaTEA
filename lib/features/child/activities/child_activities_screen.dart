@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/loading_view.dart';
 import '../../../models/activity_model.dart';
+import '../../../models/activity_execution_session_model.dart';
 import '../../../services/activity_execution_session_service.dart';
 import '../../activities/execution/activity_execution_router.dart';
 
@@ -10,12 +11,18 @@ class ChildActivitiesScreen extends StatelessWidget {
   final Stream<List<ActivityModel>> activitiesStream;
   final ActivityExecutionRouter executionRouter;
   final ActiveExecutionSessionCoordinator? sessionCoordinator;
+  final Stream<ActivityExecutionSessionModel?>? activeSessionStream;
+  final Future<void> Function(String)? onInterruptSession;
+  final Future<ActivityModel> Function(String)? authorizePreview;
 
   const ChildActivitiesScreen({
     super.key,
     required this.activitiesStream,
     this.executionRouter = const ActivityExecutionRouter(),
     this.sessionCoordinator,
+    this.activeSessionStream,
+    this.onInterruptSession,
+    this.authorizePreview,
   });
 
   Future<bool> _preparePersistentExecution(
@@ -72,9 +79,13 @@ class ChildActivitiesScreen extends StatelessWidget {
     ActivityModel activity,
   ) async {
     try {
-      if (!await _preparePersistentExecution(context, activity)) return;
+      final current = executionRouter.isPreview && authorizePreview != null
+          ? await authorizePreview!(activity.id)
+          : activity;
       if (!context.mounted) return;
-      final resolution = await executionRouter.open(context, activity);
+      if (!await _preparePersistentExecution(context, current)) return;
+      if (!context.mounted) return;
+      final resolution = await executionRouter.open(context, current);
       final message = resolution.childMessage;
       if (!context.mounted || message == null) return;
       ScaffoldMessenger.of(context)
@@ -101,6 +112,13 @@ class ChildActivitiesScreen extends StatelessWidget {
                   ?.copyWith(fontSize: 26, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 20),
+            if (executionRouter.mode == ActivityExecutionMode.persistent &&
+                activeSessionStream != null &&
+                onInterruptSession != null)
+              _PendingExecutionNotice(
+                stream: activeSessionStream!,
+                onInterrupt: onInterruptSession!,
+              ),
             Expanded(
               child: StreamBuilder<List<ActivityModel>>(
                 stream: activitiesStream,
@@ -150,6 +168,96 @@ class ChildActivitiesScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PendingExecutionNotice extends StatefulWidget {
+  final Stream<ActivityExecutionSessionModel?> stream;
+  final Future<void> Function(String) onInterrupt;
+  const _PendingExecutionNotice({
+    required this.stream,
+    required this.onInterrupt,
+  });
+  @override
+  State<_PendingExecutionNotice> createState() =>
+      _PendingExecutionNoticeState();
+}
+
+class _PendingExecutionNoticeState extends State<_PendingExecutionNotice> {
+  bool _busy = false;
+  Future<void> _interrupt(ActivityExecutionSessionModel session) async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Cerrar actividad pendiente'),
+        content: const Text(
+          'La ejecución se interrumpirá sin guardar un resultado. ¿Deseas cerrarla?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Interrumpir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onInterrupt(session.id);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No pudimos cerrar la actividad. Revisa tu conexión e inténtalo nuevamente.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      StreamBuilder<ActivityExecutionSessionModel?>(
+        stream: widget.stream,
+        builder: (context, snapshot) {
+          if (snapshot.hasError)
+            return const Text(
+              'No pudimos verificar la actividad pendiente. Consulta al profesional.',
+            );
+          final session = snapshot.data;
+          if (session == null) return const SizedBox.shrink();
+          if (session.status != ActivityExecutionSessionStatus.inProgress) {
+            return const Text(
+              'La sesión anterior necesita revisión. No se iniciará otra automáticamente.',
+            );
+          }
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('Tienes una actividad pendiente de cerrar.'),
+                  TextButton(
+                    onPressed: _busy ? null : () => _interrupt(session),
+                    child: _busy
+                        ? const LinearProgressIndicator()
+                        : const Text('Cerrar actividad pendiente'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
 }
 
 class _ChildActivityCard extends StatelessWidget {

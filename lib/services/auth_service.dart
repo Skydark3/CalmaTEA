@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../core/constants/firestore_collections.dart';
 import '../models/user_model.dart';
 
@@ -7,11 +8,9 @@ class AuthService {
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  AuthService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   FirebaseAuth get auth => _auth;
 
@@ -110,9 +109,7 @@ class AuthService {
   }
 
   /// Envía un correo electrónico para restablecer la contraseña.
-  Future<void> sendPasswordReset({
-    required String email,
-  }) async {
+  Future<void> sendPasswordReset({required String email}) async {
     await _auth.setLanguageCode('es');
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
@@ -137,6 +134,10 @@ class AuthService {
     final rawCreatedAt = data['createdAt'];
     if (rawCreatedAt is Timestamp) {
       data['createdAt'] = rawCreatedAt.toDate().toIso8601String();
+    }
+    final linkedCreatedAt = data['linkedChildCreatedAt'];
+    if (linkedCreatedAt is Timestamp) {
+      data['linkedChildCreatedAt'] = linkedCreatedAt.toDate().toIso8601String();
     }
 
     return UserModel.fromMap(data, id: doc.id);

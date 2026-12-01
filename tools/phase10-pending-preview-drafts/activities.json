@@ -1,0 +1,76 @@
+{
+  "localOnly": true,
+  "destinationProposal": {
+    "patient": "Paciente ficticio previamente autorizado",
+    "therapyType": "occupational",
+    "therapyStartDate": "2026-10-01",
+    "therapyStatus": "active"
+  },
+  "activities": [
+    {
+      "title": "Secuencia - prueba Preview",
+      "description": "Ordenar tres pasos para validar el motor en Preview.",
+      "type": "sequence",
+      "difficulty": 1,
+      "instructions": "Ordena los pasos: Preparar, Realizar y Terminar.",
+      "status": "assigned",
+      "configuration": {
+        "version": 1,
+        "items": [
+          {"id": "sequence-prepare", "label": "Preparar", "order": 0},
+          {"id": "sequence-perform", "label": "Realizar", "order": 1},
+          {"id": "sequence-finish", "label": "Terminar", "order": 2}
+        ]
+      }
+    },
+    {
+      "title": "Arrastrar y soltar - prueba Preview",
+      "description": "Borrador independiente basado en la configuración válida existente de frutas y verduras.",
+      "type": "dragDrop",
+      "difficulty": 1,
+      "instructions": "Coloca cada alimento en Frutas o Verduras.",
+      "status": "assigned",
+      "configuration": {
+        "version": 1,
+        "targets": [
+          {"id": "drag-target-fruits", "label": "Frutas"},
+          {"id": "drag-target-vegetables", "label": "Verduras"}
+        ],
+        "items": [
+          {"id": "drag-apple", "label": "Manzana", "targetId": "drag-target-fruits"},
+          {"id": "drag-pear", "label": "Pera", "targetId": "drag-target-fruits"},
+          {"id": "drag-carrot", "label": "zanahoria", "targetId": "drag-target-vegetables"},
+          {"id": "drag-broccoli", "label": "Brocoli", "targetId": "drag-target-vegetables"}
+        ]
+      }
+    },
+    {
+      "title": "Pictogramas - prueba Preview",
+      "description": "Seleccionar entre dos opciones para validar el motor en Preview.",
+      "type": "pictogram",
+      "difficulty": 1,
+      "instructions": "Selecciona Continuar o Descansar.",
+      "status": "assigned",
+      "configuration": {
+        "version": 1,
+        "options": [
+          {"id": "pictogram-continue", "label": "Continuar"},
+          {"id": "pictogram-rest", "label": "Descansar"}
+        ]
+      }
+    },
+    {
+      "title": "Temporizador - prueba Preview",
+      "description": "Pausa de diez segundos para validar el motor en Preview.",
+      "type": "timer",
+      "difficulty": 1,
+      "instructions": "Pulsa Iniciar para una pausa breve de 10 segundos.",
+      "status": "assigned",
+      "configuration": {
+        "version": 1,
+        "durationSeconds": 10,
+        "label": "Pausa breve"
+      }
+    }
+  ]
+}

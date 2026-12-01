@@ -18,7 +18,8 @@ class TherapyService {
     await _ensureOwnedChild(therapy.childId, therapy.psychologistId);
 
     final document = _therapies.doc();
-    await document.set({
+    final batch = _firestoreService.instance.batch();
+    batch.set(document, {
       'childId': therapy.childId,
       'psychologistId': therapy.psychologistId,
       'type': therapy.type.name,
@@ -30,6 +31,11 @@ class TherapyService {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    batch.set(
+      _therapyAccess(therapy.childId, document.id),
+      _scopeData(therapy, document.id),
+    );
+    await batch.commit();
 
     return document.id;
   }
@@ -78,7 +84,8 @@ class TherapyService {
       therapy.psychologistId,
     );
 
-    await document.reference.update({
+    final batch = _firestoreService.instance.batch();
+    batch.update(document.reference, {
       'type': therapy.type.name,
       'status': therapy.status.name,
       'startDate': Timestamp.fromDate(therapyDateForStorage(therapy.startDate)),
@@ -88,11 +95,32 @@ class TherapyService {
       'notes': therapy.notes == null ? FieldValue.delete() : therapy.notes,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    batch.set(
+      _therapyAccess(therapy.childId, therapy.id),
+      _scopeData(therapy, therapy.id),
+    );
+    await batch.commit();
   }
 
+  DocumentReference<Map<String, dynamic>> _therapyAccess(
+    String childId,
+    String therapyId,
+  ) => _firestoreService.childrenCollection
+      .doc(childId)
+      .collection('therapyAccess')
+      .doc(therapyId);
+
+  Map<String, dynamic> _scopeData(TherapyModel therapy, String therapyId) => {
+    'childId': therapy.childId,
+    'therapyId': therapyId,
+    'psychologistId': therapy.psychologistId,
+    'isActive': therapy.status == TherapyStatus.active,
+  };
+
   Future<void> deleteTherapy(String therapyId, String psychologistId) async {
-    final document = await _ownedTherapyDocument(therapyId, psychologistId);
-    await document.reference.delete();
+    throw StateError(
+      'Las terapias se pausan o finalizan; no se eliminan físicamente.',
+    );
   }
 
   Query<Map<String, dynamic>> _therapiesByChild(
@@ -136,6 +164,9 @@ class TherapyService {
 
     if (snapshot.docs.isEmpty) {
       throw StateError('Paciente no encontrado para el psicologo indicado.');
+    }
+    if (snapshot.docs.first.data()['isArchived'] == true) {
+      throw StateError('Reactiva al paciente antes de asignar una terapia.');
     }
   }
 

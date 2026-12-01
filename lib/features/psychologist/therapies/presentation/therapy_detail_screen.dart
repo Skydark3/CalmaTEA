@@ -106,7 +106,10 @@ class _TherapyDetailScreenState extends State<TherapyDetailScreen> {
         text: 'Crear actividad',
         icon: Icons.add_rounded,
         isOutlined: true,
-        onPressed: _openCreateActivity,
+        onPressed:
+            _therapy.status == TherapyStatus.active && !widget.child.isArchived
+            ? _openCreateActivity
+            : null,
       ),
     );
   }
@@ -353,6 +356,10 @@ class _TherapyDetailScreenState extends State<TherapyDetailScreen> {
             ),
             const SizedBox(height: 12),
             _buildActivitiesSection(),
+            const SizedBox(height: 12),
+            const Text(
+              'Para desactivar una terapia, cambia su estado a Pausada o Finalizada desde Editar terapia. Los datos y el historial se conservan.',
+            ),
             const SizedBox(height: 28),
             SizedBox(
               width: double.infinity,

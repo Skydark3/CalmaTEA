@@ -10,7 +10,14 @@ import 'package:tea_app/core/firebase/firebase_bootstrap.dart';
 import 'package:tea_app/models/activity_execution_result_model.dart';
 import 'package:tea_app/models/activity_execution_session_model.dart';
 import 'package:tea_app/services/activity_execution_session_service.dart';
+import 'package:tea_app/services/child_service.dart';
+import 'package:tea_app/services/child_activity_service.dart';
+import 'package:tea_app/services/therapy_service.dart';
+import 'package:tea_app/services/activity_service.dart';
+import 'package:tea_app/models/therapy_model.dart';
+import 'package:tea_app/features/activities/config/models/activity_configurations.dart';
 import 'package:tea_app/services/firestore_service.dart';
+import 'package:tea_app/services/patient_activity_history_service.dart';
 
 /// Exercises the real Dart service and native Android SDK, never production.
 Future<void> verifyActivitySessionStatusChanges() async {
@@ -33,6 +40,14 @@ Future<void> verifyActivitySessionStatusChanges() async {
   final service = ActivityExecutionSessionService(
     auth: child.auth,
     firestoreService: FirestoreService(firestore: child.db),
+  );
+  final professionalStore = FirestoreService(firestore: professional.db);
+  final patient = await ChildService(firestoreService: professionalStore)
+      .getChildById('child-local-a', professional.auth.currentUser!.uid);
+  expect(patient, isNotNull);
+  final history = PatientActivityHistoryService(
+    auth: professional.auth,
+    firestoreService: professionalStore,
   );
   final lock = child.db
       .collection('activeExecutionSessions')
@@ -60,9 +75,8 @@ Future<void> verifyActivitySessionStatusChanges() async {
   };
   Future<DocumentReference<Map<String, dynamic>>> activityCopy(
     String engine,
-    String suffix, {
-    bool emptyConfiguration = false,
-  }) async {
+    String suffix,
+  ) async {
     final source = await professional.db
         .collection('activities')
         .doc('activity-$engine')
@@ -74,7 +88,6 @@ Future<void> verifyActivitySessionStatusChanges() async {
     await target.set({
       ...data,
       'status': 'assigned',
-      if (emptyConfiguration) 'configuration': <String, dynamic>{},
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -114,6 +127,15 @@ Future<void> verifyActivitySessionStatusChanges() async {
           result.data(),
         );
         expect(result.data()!['activityType'], entry.value.activityType.name);
+        final page = await history.loadFirstPage(child: patient!);
+        final historyEntry = page.entries.singleWhere(
+          (entry) => entry.session.id == sessionId,
+        );
+        final professionalResult = await history.getResult(entry: historyEntry);
+        expect(professionalResult, isNotNull);
+        expect(professionalResult!.id, sessionId);
+        expect(professionalResult.activityType, entry.value.activityType);
+        expect(professionalResult.metrics.toMap(), entry.value.toMap());
         expect(
           (await service.getOwnSession(sessionId))!.status,
           ActivityExecutionSessionStatus.completed,
@@ -153,11 +175,9 @@ Future<void> verifyActivitySessionStatusChanges() async {
     }
 
     for (final engine in metrics.keys) {
-      final invalid = await activityCopy(
-        engine,
-        'unconfigured',
-        emptyConfiguration: true,
-      );
+      final invalid = professional.db
+          .collection('activities')
+          .doc('rc02-legacy-unconfigured-$engine');
       await expectLater(
         service.startSession(activityId: invalid.id),
         // Native Firestore may wrap a transaction callback's StateError.
@@ -239,6 +259,104 @@ Future<void> verifyActivitySessionStatusChanges() async {
       nextSessionId,
     );
     await service.interruptSession(nextSessionId);
+
+    debugPrint(
+      'RC02 Android: archive patient with an existing session and recover its ID',
+    );
+    final archiveActivity = await activityCopy('sequence', 'rc02-archive');
+    final archiveSession = await service.startSession(
+      activityId: archiveActivity.id,
+    );
+    final patients = ChildService(firestoreService: professionalStore);
+    await patients.setChildArchived(
+      'child-local-a',
+      professional.auth.currentUser!.uid,
+      archived: true,
+    );
+    final recovered = await service
+        .watchOwnActiveSession()
+        .firstWhere((session) => session?.id == archiveSession)
+        .timeout(const Duration(seconds: 15));
+    expect(recovered!.id, archiveSession);
+    await service.completeSession(
+      sessionId: archiveSession,
+      metrics: metrics['sequence']!,
+    );
+    await expectLater(
+      service.startSession(activityId: archiveActivity.id),
+      throwsA(isA<FirebaseException>()),
+    );
+    expect(
+      (await history.loadFirstPage(child: patient!)).entries
+          .any((entry) => entry.session.id == archiveSession),
+      isTrue,
+    );
+    await patients.setChildArchived(
+      'child-local-a',
+      professional.auth.currentUser!.uid,
+      archived: false,
+    );
+
+    debugPrint(
+      'RC02 Android: deactivate therapy, resolve execution and restore availability',
+    );
+    final therapyService = TherapyService(firestoreService: professionalStore);
+    final therapy = (await therapyService.getTherapyById(
+      'therapy-local-a',
+      professional.auth.currentUser!.uid,
+    ))!;
+    final pausedSession = await service.startSession(
+      activityId: archiveActivity.id,
+    );
+    await therapyService.updateTherapy(
+      therapy.copyWith(status: TherapyStatus.paused),
+    );
+    final childActivities = ChildActivityService(
+      auth: child.auth,
+      firestore: child.db,
+    );
+    expect(
+      await childActivities.watchAvailableActivities().first.timeout(
+        const Duration(seconds: 15),
+      ),
+      isEmpty,
+    );
+    await service.interruptSession(pausedSession);
+    await therapyService.updateTherapy(
+      therapy.copyWith(status: TherapyStatus.active),
+    );
+    expect(
+      await childActivities.watchAvailableActivities().first.timeout(
+        const Duration(seconds: 15),
+      ),
+      isNotEmpty,
+    );
+
+    debugPrint(
+      'RC02 Android: real Motor configuration-only transaction under candidate rules',
+    );
+    final legacy = professional.db
+        .collection('activities')
+        .doc('rc02-legacy-unconfigured-motor');
+    final before = (await legacy.get(const GetOptions(source: Source.server)))
+        .data()!;
+    const configuration = MotorActivityConfig(
+      steps: [MotorStepConfig(id: 'local-step', instruction: 'Paso local')],
+    );
+    await ActivityService(firestoreService: professionalStore)
+        .configureUnconfiguredAssignedMotorActivity(
+          activityId: legacy.id,
+          psychologistId: professional.auth.currentUser!.uid,
+          childId: 'child-local-a',
+          therapyId: 'therapy-local-a',
+          configuration: configuration,
+        );
+    final after = (await legacy.get(const GetOptions(source: Source.server)))
+        .data()!;
+    expect(after, {...before, 'configuration': configuration.toMap()});
+    debugPrint(
+      'RC02 Android: archival, recovery and configuration-only checks passed',
+    );
   } finally {
     await _setTransactionTransport(online: true);
     await child.close();

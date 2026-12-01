@@ -1,0 +1,9 @@
+{
+  "receivedAtUtc": "2026-11-21T18:06:18.790Z",
+  "postAttempted": true,
+  "httpStatus": 200,
+  "operationName": "projects/calmatea-4c781/databases/(default)/operations/S0U0aFhqT2dBQ0lDDCoDIGRkZWUyMDQ1MWFkNy02NTU4LTY4OTQtMDA4OC1mMDhkNmYwYSQac2VuaWxlcGlwCQpBEg",
+  "done": false,
+  "indexName": "projects/calmatea-4c781/databases/(default)/collectionGroups/sessions/indexes/CICAgOjXh4EK",
+  "operationErrorCode": null
+}

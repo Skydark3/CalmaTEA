@@ -82,6 +82,11 @@ class ActivityExecutionSessionService
         if (activeDocument.exists) {
           final active = _activeSessionFromDocument(activeDocument);
           _ensureActiveSessionBelongsToChild(active, childId: identity.childId);
+          if (active.psychologistId != identity.psychologistId) {
+            throw const ActiveExecutionSessionDataException(
+              'El bloqueo requiere revisión del vínculo.',
+            );
+          }
           final activeSessionDocument = await transaction.get(
             _sessions.doc(active.sessionId),
           );
@@ -110,10 +115,7 @@ class ActivityExecutionSessionService
         }
 
         final activity = await transaction.get(_activities.doc(activityId));
-        final activityData = _authorizedActivityData(
-          activity,
-          identity.childId,
-        );
+        final activityData = _authorizedActivityData(activity, identity);
         final timestamp = FieldValue.serverTimestamp();
         transaction.set(newSessionReference, {
           'id': newSessionReference.id,
@@ -142,6 +144,34 @@ class ActivityExecutionSessionService
     throw const ActiveExecutionSessionDataException(
       'No fue posible liberar un bloqueo de sesión antiguo.',
     );
+  }
+
+  /// Read-only recovery survives restart; it never creates or closes sessions.
+  Stream<ActivityExecutionSessionModel?> watchOwnActiveSession() async* {
+    final uid = _requireAuthenticatedUid();
+    final identity = _childIdentityFromProfile(
+      await _users.doc(uid).get(),
+      uid,
+    );
+    yield* _activeSessions.doc(identity.childId).snapshots().asyncMap((
+      document,
+    ) async {
+      if (!document.exists) return null;
+      final lock = _activeSessionFromDocument(document);
+      if (lock.childUserId != uid ||
+          lock.psychologistId != identity.psychologistId) {
+        throw const ActiveExecutionSessionDataException(
+          'La sesión pendiente necesita revisión.',
+        );
+      }
+      final session = await getOwnSession(lock.sessionId);
+      if (session == null)
+        throw const ActiveExecutionSessionDataException(
+          'La sesión pendiente no está disponible.',
+        );
+      _ensureLockMatchesSession(lock, session);
+      return session;
+    });
   }
 
   Future<ActivityExecutionSessionModel?> getOwnSession(String sessionId) async {
@@ -346,22 +376,31 @@ class ActivityExecutionSessionService
   ) {
     final data = document.data();
     final childId = data?['childId'];
+    final owner = data?['linkedPsychologistId'];
+    final creation = data?['linkedChildCreatedAt'];
     if (!document.exists ||
         data?['role'] != 'child' ||
         childId is! String ||
         childId.trim().isEmpty ||
-        childId.contains('/')) {
+        childId.contains('/') ||
+        owner is! String ||
+        owner.isEmpty ||
+        owner.contains('/') ||
+        creation is! Timestamp) {
       throw StateError('La cuenta no tiene un vínculo infantil válido.');
     }
-    return _ChildIdentity(childId: childId);
+    return _ChildIdentity(childId: childId, psychologistId: owner);
   }
 
   _AuthorizedActivityData _authorizedActivityData(
     DocumentSnapshot<Map<String, dynamic>> document,
-    String childId,
+    _ChildIdentity identity,
   ) {
     final data = document.data();
-    if (!document.exists || data == null || data['childId'] != childId) {
+    if (!document.exists ||
+        data == null ||
+        data['childId'] != identity.childId ||
+        data['psychologistId'] != identity.psychologistId) {
       throw StateError('La actividad no pertenece al paciente autenticado.');
     }
 
@@ -554,8 +593,9 @@ class ActivityExecutionSessionService
 
 class _ChildIdentity {
   final String childId;
+  final String psychologistId;
 
-  const _ChildIdentity({required this.childId});
+  const _ChildIdentity({required this.childId, required this.psychologistId});
 }
 
 class _AuthorizedActivityData {

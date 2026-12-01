@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "reviewDate": "2026-11-21",
+  "projectId": "calmatea-4c781",
+  "databaseId": "(default)",
+  "originalPackage": "tools/phase10-preflight-2026-11-01",
+  "originalManifestSha256": "dfe213b2fbd8a2e9b67bab793ce7e029a60d55f9e5eef49394fb06e7de15c737",
+  "productionWrites": 0,
+  "deploymentExecuted": false,
+  "files": {
+    "firebase.phase10-final-local.json": "01dfe8ed503768bc5ae6bb7082aaf5677fc331af5913b8dddb9a346a7d143a0d",
+    "integration_test/activity_session_status_change_checks.dart": "b37d0617e5232ac183eb7022b8ca68dd66d72d02bc84bf3cc854f002aa5c8b51",
+    "lib/services/activity_service.dart": "b5f536d1ca41c77c048499813c5cbe7d604d50fcec27bdcf29b7b50d912aeadf",
+    "test/activity_configuration_error_privacy_test.dart": "943107158dc6d7d1b90516d90f43166df06a264d883391a7c9106347f1aeb4c4",
+    "tools/phase10-release-candidate-2026-11-21/REPORT.md": "0c6225db028f9aa99c664249dff82c299e20be3eb310966795cb0f2fa2d46f96",
+    "tools/phase10-release-candidate-2026-11-21/android-tests.log": "24abcfe6cf64e531e8b9fee7d70bb849e58b9885b7b2a9b7f23ecd0457930525",
+    "tools/phase10-release-candidate-2026-11-21/candidate/firestore.indexes.json": "0851e25b02ee6d4084a3f0b2836e298bb96b3d3cd0ac8a877ab135b2a02480d7",
+    "tools/phase10-release-candidate-2026-11-21/candidate/firestore.rules": "5eb5bc27e86afb3d5509bd6d5ace1beacb1de0f8bf4106c3b558434a0afb089f",
+    "tools/phase10-release-candidate-2026-11-21/firebase-tests.log": "e2bccb430cf4d393f422995ad7cea3fd984291e1204ed2b5fed2cb3facc2b975",
+    "tools/phase10-release-candidate-2026-11-21/firebase.indexes.json": "2bf6e43d35265545a039300f3d76fa6886b864a2ee9ff01be43d99d56f3ff717",
+    "tools/phase10-release-candidate-2026-11-21/firebase.rollback.json": "59a6cf881d1851e03f94e63e5a43011f206927e236e49cc4e5583121f35186e4",
+    "tools/phase10-release-candidate-2026-11-21/firebase.rules.json": "27e1a8029e87cf948e9ab99c10012183db85cae6c5a5ad16db685db8ec141216",
+    "tools/phase10-release-candidate-2026-11-21/flutter-tests.log": "85bcb0b49d2853781c20ef6b3356e9ce020d944459e14b7e91e283d31be6961f",
+    "tools/phase10-release-candidate-2026-11-21/published-readonly.json": "27860cd8783d63133fca4444e0c60e5d408847ed1eeea07d2521b712679190b0",
+    "tools/phase10-release-candidate-2026-11-21/read-published.cjs": "9d7e225e2c4dfb4e2ff3d7940cec88b5d99b90364b41cec0b4bb85185ca86be6",
+    "tools/phase10-release-candidate-2026-11-21/read-published.test.cjs": "de76e1feb52f4a36879879970bff58e0ad9533f55cf225f02c43ae3b7416f930",
+    "tools/phase10-release-candidate-2026-11-21/rollback.test.cjs": "79cbad9889b9d1d96f0bf996ca1b158902c197922a53c8a4b797066a520ee8ed",
+    "tools/phase10-release-candidate-2026-11-21/rollback/firestore.rules": "2f0488588b40bdf9965d528f79ae38198f6887001e7824a4f8528287f8a2f6bb",
+    "tools/phase10-release-candidate-2026-11-21/run-local.cjs": "62639b738e434925ff5e3a4b1e9e5b6caeb888c2e8d6e9caf2080cbbfc31c0d5",
+    "tools/phase10-release-candidate-2026-11-21/validation-results.json": "819013371d8c9bdd5bfefd7fcc21d119519d70bdee0661db432dbd25b92269ba",
+    "tools/phase10-release-candidate-2026-11-21/verify-local.cjs": "b2e10a6949c42bfd164fd409ef2dc3bc2d8e0088fbfd1af2b85046ad37ee7385"
+  }
+}

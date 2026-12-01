@@ -28,7 +28,7 @@ const activity = ({
   psychologistId,
   status,
   type = "sequence",
-  configuration = {},
+  configuration = {version: 1, items: [{id: 'fixture-step', label: 'Paso', order: 0}]},
 }) => ({
   therapyId: `therapy-${childId}`,
   childId,
@@ -206,6 +206,10 @@ beforeEach(async () => {
   });
 });
 
+beforeEach(async () => {
+  await require('./rc02-fixtures')(testEnv);
+});
+
 after(async () => {
   await testEnv.cleanup();
 });
@@ -218,6 +222,8 @@ function visibleActivitiesQuery(db, childId) {
   return query(
     collection(db, "activities"),
     where("childId", "==", childId),
+    where("psychologistId", "==", childId === 'child-a' ? 'psych-a' : 'psych-b'),
+    where("therapyId", "==", `therapy-${childId}`),
     where("status", "in", ["assigned", "inProgress"]),
   );
 }
@@ -465,6 +471,8 @@ describe("child activities security", () => {
         query(
           collection(childDb(), "activities"),
           where("childId", "==", "child-a"),
+          where("psychologistId", "==", "psych-a"),
+          where("therapyId", "==", "therapy-child-a"),
           where("status", "in", ["assigned", "inProgress"]),
         ),
       ),

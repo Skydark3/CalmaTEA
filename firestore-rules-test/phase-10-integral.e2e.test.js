@@ -212,6 +212,10 @@ describe("Phase 10 integral flow against local Firebase emulators", () => {
     });
   });
 
+  before(async () => {
+    await require('./rc02-fixtures')(testEnv);
+  });
+
   after(async () => {
     for (const app of apps) {
       const auth = getAuth(app);

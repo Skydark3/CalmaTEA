@@ -27,7 +27,37 @@ service cloud.firestore {
       let profile = get(
         /databases/$(database)/documents/users/$(request.auth.uid)
       ).data;
-      return profile.role == "child" && profile.childId == childId;
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      // Both anchors are written only by trusted provisioning, never by clients.
+      // A reused document ID is not a valid continuation of the original link.
+      return profile.role == "child" && profile.childId == childId
+        && profile.linkedPsychologistId == patient.psychologistId
+        && profile.linkedChildCreatedAt is timestamp
+        && profile.linkedChildCreatedAt == patient.createdAt;
+    }
+
+    function validTherapyReferences(therapyId, childId, psychologistId) {
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      let therapy = get(/databases/$(database)/documents/therapies/$(therapyId)).data;
+      return patient.psychologistId == psychologistId
+        && therapy.psychologistId == psychologistId && therapy.childId == childId;
+    }
+
+    function activeClinicalParents(therapyId, childId, psychologistId) {
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      let therapy = get(/databases/$(database)/documents/therapies/$(therapyId)).data;
+      return patient.psychologistId == psychologistId
+        && patient.get('isArchived', false) == false
+        && therapy.childId == childId && therapy.psychologistId == psychologistId
+        && therapy.status == 'active';
+    }
+
+    function validExecutionReferences(data) {
+      let activity = get(/databases/$(database)/documents/activities/$(data.activityId)).data;
+      return activity.childId == data.childId && activity.therapyId == data.therapyId
+        && activity.psychologistId == data.psychologistId
+        && (!data.keys().hasAny(['activityType']) || data.activityType == activity.type)
+        && validTherapyReferences(data.therapyId, data.childId, data.psychologistId);
     }
 
     function isNonEmptyId(value) {
@@ -83,6 +113,8 @@ service cloud.firestore {
       //   - Nota: 'id' NO forma parte del payload (el service usa document.id del path)
       allow create: if isAuthenticatedPsychologist()
                     && request.resource.data.psychologistId == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.get('isArchived', false) == false
                     && request.resource.data.keys().hasAll([
                          'psychologistId',
                          'fullName',
@@ -98,11 +130,35 @@ service cloud.firestore {
       // UPDATE: solo el propietario; psychologistId es inmutable
       allow update: if isAuthenticatedPsychologist()
                     && isChildOwner()
-                    && request.resource.data.psychologistId == resource.data.psychologistId;
+                    && request.resource.data.psychologistId == resource.data.psychologistId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.get('isArchived', false) is bool;
 
       // DELETE: solo el psicólogo propietario
-      allow delete: if isAuthenticatedPsychologist()
-                    && isChildOwner();
+      allow delete: if false;
+
+      // Non-clinical query scopes: identifiers and availability only. These do
+      // not grant activity access; activity rules revalidate the full graph.
+      match /therapyAccess/{therapyId} {
+        function validScope() {
+          let therapy = getAfter(/databases/$(database)/documents/therapies/$(therapyId)).data;
+          return request.resource.data.keys().hasAll(['childId','therapyId','psychologistId','isActive'])
+            && request.resource.data.keys().hasOnly(['childId','therapyId','psychologistId','isActive'])
+            && request.resource.data.childId == childId
+            && request.resource.data.therapyId == therapyId
+            && request.resource.data.psychologistId == request.auth.uid
+            && therapy.psychologistId == request.auth.uid && therapy.childId == childId
+            && request.resource.data.isActive == (therapy.status == 'active');
+        }
+        allow read: if isAuthenticatedLinkedChildUser(childId)
+          || (isAuthenticatedPsychologistUser()
+              && get(/databases/$(database)/documents/children/$(childId)).data.psychologistId == request.auth.uid);
+        allow create, update: if isAuthenticatedPsychologistUser()
+          && get(/databases/$(database)/documents/children/$(childId)).data.psychologistId == request.auth.uid
+          && validScope();
+        allow delete: if false;
+      }
+
     }
 
     // Colección therapies: acceso exclusivo del psicólogo propietario (Fase 6A)
@@ -160,9 +216,19 @@ service cloud.firestore {
                ];
       }
 
+      function scopeMatchesTherapy() {
+        let scope = getAfter(/databases/$(database)/documents/children/$(request.resource.data.childId)/therapyAccess/$(therapyId)).data;
+        return scope.therapyId == therapyId && scope.childId == request.resource.data.childId
+          && scope.psychologistId == request.auth.uid
+          && scope.isActive == (request.resource.data.status == 'active');
+      }
+
+
       allow create: if isAuthenticatedPsychologist()
                     && request.resource.data.psychologistId == request.auth.uid
                     && relatedChildBelongsToPsychologist()
+                    && get(/databases/$(database)/documents/children/$(request.resource.data.childId)).data.get('isArchived', false) == false
+                    && scopeMatchesTherapy()
                     && hasValidTherapyFields();
 
       allow read: if isAuthenticatedPsychologist()
@@ -174,10 +240,10 @@ service cloud.firestore {
                     && request.resource.data.childId == resource.data.childId
                     && request.resource.data.createdAt == resource.data.createdAt
                     && relatedChildBelongsToPsychologist()
+                    && scopeMatchesTherapy()
                     && hasValidTherapyFields();
 
-      allow delete: if isAuthenticatedPsychologist()
-                    && isTherapyOwner();
+      allow delete: if false;
     }
 
     // Colección activities: acceso exclusivo del psicólogo propietario (Fase 7A)
@@ -203,9 +269,10 @@ service cloud.firestore {
       }
 
       function isVisibleToLinkedChild() {
-        return isAuthenticatedLinkedChild()
-          && resource.data.childId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childId
-          && resource.data.status in ['assigned', 'inProgress'];
+        return isAuthenticatedLinkedChildUser(resource.data.childId)
+          && resource.data.status in ['assigned', 'inProgress']
+          && activeClinicalParents(resource.data.therapyId, resource.data.childId,
+                                   resource.data.psychologistId);
       }
 
       function relatedTherapyBelongsToPsychologist() {
@@ -271,6 +338,10 @@ service cloud.firestore {
                     && request.resource.data.psychologistId == request.auth.uid
                     && relatedTherapyBelongsToPsychologist()
                     && activityMatchesRelatedTherapy()
+                    && activeClinicalParents(request.resource.data.therapyId,
+                                             request.resource.data.childId, request.auth.uid)
+                    && request.resource.data.configuration is map
+                    && request.resource.data.configuration.get('version', 0) == 1
                     && hasValidActivityFields();
 
       allow read: if (isAuthenticatedPsychologist() && isActivityOwner())
@@ -285,6 +356,9 @@ service cloud.firestore {
                     && request.resource.data.type == resource.data.type
                     && relatedTherapyBelongsToPsychologist()
                     && activityMatchesRelatedTherapy()
+                    && (request.resource.data.status in ['cancelled', 'completed']
+                        || activeClinicalParents(request.resource.data.therapyId,
+                                                 request.resource.data.childId, request.auth.uid))
                     && hasValidActivityFields();
 
       // Toda actividad persistida ya está asignada (no hay estado draft).
@@ -397,7 +471,8 @@ service cloud.firestore {
 
       function childOwnsExistingSession() {
         return isAuthenticatedLinkedChildUser(resource.data.childId)
-          && resource.data.childUserId == request.auth.uid;
+          && resource.data.childUserId == request.auth.uid
+          && validExecutionReferences(resource.data);
       }
 
       function isValidStart() {
@@ -409,6 +484,8 @@ service cloud.firestore {
           && isAuthenticatedLinkedChildUser(request.resource.data.childId)
           && request.resource.data.childUserId == request.auth.uid
           && matchesLinkedActivity()
+          && activeClinicalParents(request.resource.data.therapyId,
+                                   request.resource.data.childId, request.resource.data.psychologistId)
           && existsAfter(activeSessionPath(request.resource.data.childId))
           && requestedSessionOwnsActiveLock();
       }
@@ -490,13 +567,18 @@ service cloud.firestore {
       function childOwnsRequestedLock() {
         return request.resource.data.childId == childId
           && request.resource.data.childUserId == request.auth.uid
-          && isAuthenticatedLinkedChildUser(childId);
+          && isAuthenticatedLinkedChildUser(childId)
+          && request.resource.data.psychologistId == get(/databases/$(database)/documents/children/$(childId)).data.psychologistId;
       }
 
       function childOwnsExistingLock() {
+        let session = get(sessionPath(resource.data.sessionId));
         return resource.data.childId == childId
           && resource.data.childUserId == request.auth.uid
-          && isAuthenticatedLinkedChildUser(childId);
+          && isAuthenticatedLinkedChildUser(childId)
+          && resource.data.psychologistId == get(/databases/$(database)/documents/children/$(childId)).data.psychologistId
+          && existingLockMatchesSession(session)
+          && validExecutionReferences(session.data);
       }
 
       function linkedSessionIsTerminalOrClosesNow() {
@@ -517,7 +599,9 @@ service cloud.firestore {
                          sessionPath(request.resource.data.sessionId)
                        )
                     && requestedLockMatchesCreatedSession();
-      allow get: if isAuthenticatedLinkedChildUser(childId);
+      allow get: if isAuthenticatedLinkedChildUser(childId)
+                    && (!exists(/databases/$(database)/documents/activeExecutionSessions/$(childId))
+                        || childOwnsExistingLock());
       allow list: if false;
       allow update: if false;
       allow delete: if childOwnsExistingLock()
@@ -588,7 +672,8 @@ service cloud.firestore {
         return activity.childId == request.resource.data.childId
           && activity.therapyId == request.resource.data.therapyId
           && activity.psychologistId == request.resource.data.psychologistId
-          && activity.type == request.resource.data.activityType;
+          && activity.type == request.resource.data.activityType
+          && validTherapyReferences(activity.therapyId, activity.childId, activity.psychologistId);
       }
 
       function hasValidDuration() {
@@ -665,7 +750,8 @@ service cloud.firestore {
 
       function childOwnsResult() {
         return isAuthenticatedLinkedChildUser(resource.data.childId)
-          && resource.data.childUserId == request.auth.uid;
+          && resource.data.childUserId == request.auth.uid
+          && validExecutionReferences(resource.data);
       }
 
       allow create: if isValidResultCreate();

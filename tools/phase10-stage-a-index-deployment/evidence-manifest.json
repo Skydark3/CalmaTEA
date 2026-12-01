@@ -1,0 +1,25 @@
+{
+  "stage": "A",
+  "verdict": "ETAPA A APROBADA",
+  "projectId": "calmatea-4c781",
+  "databaseId": "(default)",
+  "authorizedIndexCreateRequests": 1,
+  "otherFirebaseWrites": 0,
+  "applicationDocumentWrites": 0,
+  "packagesIntact": true,
+  "files": {
+    "REPORT.md": "5ea78d82c378e7250f2c185fcc7d96aabf30f2fcbd24ad488e5e1bff13bd70f8",
+    "after.json": "41ab67d98e88d802b0b11d0d21ae1b92db75e8bf68959efe83fa6e1ec979bbd4",
+    "creation-intent.json": "e91ae400cedefc789d6120d3568472613fe82e6df413e1b6a4c00f904ccf63c1",
+    "creation-response.json": "4dd563c2aa011e65e6c6e49fa4734bb5723eac850a27b916e4afff956a3f9183",
+    "index-admin.cjs": "a9f8ee2ac6e573addc21a80f83a6ca2546186c30c28c42ca4eb426c3649a9b7f",
+    "index-admin.test.cjs": "b00cedef9cc01d40b7b986298e56a7c8e333b93836e9078c40f4b879f3007857",
+    "preflight.json": "05e44d83cc79f4df84591c6215620fbc4365295fb69e8991437fd8ed83e189e2",
+    "ready-verifier.json": "596a11e0e8ccd383b9be92d3372546a5415ca606ddaabf2e34657c9f62a67f50",
+    "status-1795284396870.json": "65a6983bf0c83a4394ecfbcd082c7df036dd516b52c555f93f5aa06189d200e7",
+    "status-1795284461490.json": "fe7f1e85131d119edf847f82caef016e47ad0f09992f25ff30466e016bb8ca0c",
+    "status-1795284539183.json": "b7686f38d7e71589722513c1158fa9e8160d329f1ec5e933ef576b20a1399cde",
+    "status-1795284597269.json": "eca5c70768f21f398aa5580782665e1ef72bbb5f71147c795980ab7befe14e9c",
+    "status-1795284673631.json": "41ab67d98e88d802b0b11d0d21ae1b92db75e8bf68959efe83fa6e1ec979bbd4"
+  }
+}

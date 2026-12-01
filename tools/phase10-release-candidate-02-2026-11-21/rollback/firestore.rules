@@ -1,0 +1,391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Función auxiliar para comprobar autenticación activa
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Función auxiliar para verificar propiedad del documento según UID
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isAuthenticatedPsychologistUser() {
+      return isAuthenticated()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "psychologist";
+    }
+
+    function isAuthenticatedLinkedChildUser(childId) {
+      return isAuthenticated()
+        && linkedChildProfileMatches(childId);
+    }
+
+    function linkedChildProfileMatches(childId) {
+      let profile = get(
+        /databases/$(database)/documents/users/$(request.auth.uid)
+      ).data;
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      // Both anchors are written only by trusted provisioning, never by clients.
+      // A reused document ID is not a valid continuation of the original link.
+      return profile.role == "child" && profile.childId == childId
+        && profile.linkedPsychologistId == patient.psychologistId
+        && profile.linkedChildCreatedAt is timestamp
+        && profile.linkedChildCreatedAt == patient.createdAt;
+    }
+
+    function validTherapyReferences(therapyId, childId, psychologistId) {
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      let therapy = get(/databases/$(database)/documents/therapies/$(therapyId)).data;
+      return patient.psychologistId == psychologistId
+        && therapy.psychologistId == psychologistId && therapy.childId == childId;
+    }
+
+    function activeClinicalParents(therapyId, childId, psychologistId) {
+      let patient = get(/databases/$(database)/documents/children/$(childId)).data;
+      let therapy = get(/databases/$(database)/documents/therapies/$(therapyId)).data;
+      return patient.psychologistId == psychologistId
+        && patient.get('isArchived', false) == false
+        && therapy.childId == childId && therapy.psychologistId == psychologistId
+        && therapy.status == 'active';
+    }
+
+    function validExecutionReferences(data) {
+      let activity = get(/databases/$(database)/documents/activities/$(data.activityId)).data;
+      return activity.childId == data.childId && activity.therapyId == data.therapyId
+        && activity.psychologistId == data.psychologistId
+        && (!data.keys().hasAny(['activityType']) || data.activityType == activity.type)
+        && validTherapyReferences(data.therapyId, data.childId, data.psychologistId);
+    }
+
+    function isNonEmptyId(value) {
+      return value is string
+        && value.size() > 0
+        && !value.matches('.*[/].*');
+    }
+
+    // Colección users: creación y lectura exclusiva del propio usuario
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+                    && request.resource.data.id == uid
+                    && request.resource.data.role == "psychologist"
+                    && request.resource.data.keys().hasAll(['id', 'name', 'email', 'role', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['id', 'name', 'email', 'role', 'createdAt']);
+      // En Fase 3.1 no existe edición de perfil de usuario; se bloquea actualización y eliminación
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Colección psychologists: creación y lectura exclusiva del propio profesional
+    match /psychologists/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+                    && request.resource.data.id == uid
+                    && request.resource.data.userId == uid
+                    && request.resource.data.keys().hasAll(['id', 'userId', 'fullName', 'email', 'createdAt']);
+      // En Fase 3.1 no existe edición de perfil profesional; se bloquea actualización y eliminación
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Colección children: acceso exclusivo del psicólogo propietario (Fase 5A)
+    match /children/{childId} {
+
+      // Verifica que el usuario autenticado tenga role == "psychologist" en users/{uid}
+      function isAuthenticatedPsychologist() {
+        return isAuthenticated()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "psychologist";
+      }
+
+      // Verifica que el documento existente pertenece al psicólogo autenticado
+      function isChildOwner() {
+        return isAuthenticated()
+          && resource.data.psychologistId == request.auth.uid;
+      }
+
+      // CREATE:
+      //   - psychologistId en el payload debe coincidir con request.auth.uid
+      //   - campos mínimos reales enviados por ChildService.createChild():
+      //     'psychologistId', 'fullName', 'birthDate', 'supportLevel', 'createdAt'
+      //   - Nota: 'id' NO forma parte del payload (el service usa document.id del path)
+      allow create: if isAuthenticatedPsychologist()
+                    && request.resource.data.psychologistId == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.get('isArchived', false) == false
+                    && request.resource.data.keys().hasAll([
+                         'psychologistId',
+                         'fullName',
+                         'birthDate',
+                         'supportLevel',
+                         'createdAt'
+                       ]);
+
+      // READ: solo el psicólogo propietario
+      allow read: if isAuthenticatedPsychologist()
+                  && isChildOwner();
+
+      // UPDATE: solo el propietario; psychologistId es inmutable
+      allow update: if isAuthenticatedPsychologist()
+                    && isChildOwner()
+                    && request.resource.data.psychologistId == resource.data.psychologistId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.get('isArchived', false) is bool;
+
+      // DELETE: solo el psicólogo propietario
+      allow delete: if false;
+
+      // Non-clinical query scopes: identifiers and availability only. These do
+      // not grant activity access; activity rules revalidate the full graph.
+      match /therapyAccess/{therapyId} {
+        function validScope() {
+          let therapy = getAfter(/databases/$(database)/documents/therapies/$(therapyId)).data;
+          return request.resource.data.keys().hasAll(['childId','therapyId','psychologistId','isActive'])
+            && request.resource.data.keys().hasOnly(['childId','therapyId','psychologistId','isActive'])
+            && request.resource.data.childId == childId
+            && request.resource.data.therapyId == therapyId
+            && request.resource.data.psychologistId == request.auth.uid
+            && therapy.psychologistId == request.auth.uid && therapy.childId == childId
+            && request.resource.data.isActive == (therapy.status == 'active');
+        }
+        allow read: if isAuthenticatedLinkedChildUser(childId)
+          || (isAuthenticatedPsychologistUser()
+              && get(/databases/$(database)/documents/children/$(childId)).data.psychologistId == request.auth.uid);
+        allow create, update: if isAuthenticatedPsychologistUser()
+          && get(/databases/$(database)/documents/children/$(childId)).data.psychologistId == request.auth.uid
+          && validScope();
+        allow delete: if false;
+      }
+
+    }
+
+    // Colección therapies: acceso exclusivo del psicólogo propietario (Fase 6A)
+    match /therapies/{therapyId} {
+
+      function isAuthenticatedPsychologist() {
+        return isAuthenticated()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "psychologist";
+      }
+
+      function isTherapyOwner() {
+        return isAuthenticated()
+          && resource.data.psychologistId == request.auth.uid;
+      }
+
+      function relatedChildBelongsToPsychologist() {
+        return get(
+          /databases/$(database)/documents/children/$(request.resource.data.childId)
+        ).data.psychologistId == request.auth.uid;
+      }
+
+      function hasValidTherapyFields() {
+        return request.resource.data.keys().hasAll([
+                 'childId',
+                 'psychologistId',
+                 'type',
+                 'status',
+                 'startDate',
+                 'createdAt',
+                 'updatedAt'
+               ])
+               && request.resource.data.keys().hasOnly([
+                 'childId',
+                 'psychologistId',
+                 'type',
+                 'status',
+                 'startDate',
+                 'endDate',
+                 'notes',
+                 'createdAt',
+                 'updatedAt'
+               ])
+               && request.resource.data.type in [
+                 'occupational',
+                 'schoolOccupational',
+                 'physicalPsychomotor',
+                 'language',
+                 'psychology'
+               ]
+               && request.resource.data.status in [
+                 'active',
+                 'pending',
+                 'completed',
+                 'paused'
+               ];
+      }
+
+      function scopeMatchesTherapy() {
+        let scope = getAfter(/databases/$(database)/documents/children/$(request.resource.data.childId)/therapyAccess/$(therapyId)).data;
+        return scope.therapyId == therapyId && scope.childId == request.resource.data.childId
+          && scope.psychologistId == request.auth.uid
+          && scope.isActive == (request.resource.data.status == 'active');
+      }
+
+
+      allow create: if isAuthenticatedPsychologist()
+                    && request.resource.data.psychologistId == request.auth.uid
+                    && relatedChildBelongsToPsychologist()
+                    && get(/databases/$(database)/documents/children/$(request.resource.data.childId)).data.get('isArchived', false) == false
+                    && scopeMatchesTherapy()
+                    && hasValidTherapyFields();
+
+      allow read: if isAuthenticatedPsychologist()
+                  && isTherapyOwner();
+
+      allow update: if isAuthenticatedPsychologist()
+                    && isTherapyOwner()
+                    && request.resource.data.psychologistId == resource.data.psychologistId
+                    && request.resource.data.childId == resource.data.childId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && relatedChildBelongsToPsychologist()
+                    && scopeMatchesTherapy()
+                    && hasValidTherapyFields();
+
+      allow delete: if false;
+    }
+
+    // Colección activities: acceso exclusivo del psicólogo propietario (Fase 7A)
+    match /activities/{activityId} {
+
+      function isAuthenticatedPsychologist() {
+        return isAuthenticated()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "psychologist";
+      }
+
+      function isActivityOwner() {
+        return isAuthenticated()
+          && resource.data.psychologistId == request.auth.uid;
+      }
+
+      function isAuthenticatedLinkedChild() {
+        return isAuthenticated()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "child"
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childId is string
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childId.size() > 0
+          && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.childId.matches('.*[/].*');
+      }
+
+      function isVisibleToLinkedChild() {
+        return isAuthenticatedLinkedChildUser(resource.data.childId)
+          && resource.data.status in ['assigned', 'inProgress']
+          && activeClinicalParents(resource.data.therapyId, resource.data.childId,
+                                   resource.data.psychologistId);
+      }
+
+      function relatedTherapyBelongsToPsychologist() {
+        return get(
+          /databases/$(database)/documents/therapies/$(request.resource.data.therapyId)
+        ).data.psychologistId == request.auth.uid;
+      }
+
+      function activityMatchesRelatedTherapy() {
+        return get(
+          /databases/$(database)/documents/therapies/$(request.resource.data.therapyId)
+        ).data.childId == request.resource.data.childId;
+      }
+
+      function hasValidActivityFields() {
+        return request.resource.data.keys().hasAll([
+                 'therapyId',
+                 'childId',
+                 'psychologistId',
+                 'title',
+                 'description',
+                 'type',
+                 'difficulty',
+                 'instructions',
+                 'configuration',
+                 'status',
+                 'createdAt',
+                 'updatedAt'
+               ])
+               && request.resource.data.keys().hasOnly([
+                 'therapyId',
+                 'childId',
+                 'psychologistId',
+                 'title',
+                 'description',
+                 'type',
+                 'difficulty',
+                 'instructions',
+                 'configuration',
+                 'status',
+                 'createdAt',
+                 'updatedAt'
+               ])
+               && request.resource.data.type in [
+                 'sequence',
+                 'dragDrop',
+                 'matching',
+                 'pictogram',
+                 'emotion',
+                 'tracing',
+                 'timer',
+                 'motor'
+               ]
+               && request.resource.data.status in [
+                 'assigned',
+                 'inProgress',
+                 'completed',
+                 'cancelled'
+               ];
+      }
+
+      allow create: if isAuthenticatedPsychologist()
+                    && request.resource.data.psychologistId == request.auth.uid
+                    && relatedTherapyBelongsToPsychologist()
+                    && activityMatchesRelatedTherapy()
+                    && activeClinicalParents(request.resource.data.therapyId,
+                                             request.resource.data.childId, request.auth.uid)
+                    && request.resource.data.configuration is map
+                    && request.resource.data.configuration.get('version', 0) == 1
+                    && hasValidActivityFields();
+
+      allow read: if (isAuthenticatedPsychologist() && isActivityOwner())
+                  || isVisibleToLinkedChild();
+
+      allow update: if isAuthenticatedPsychologist()
+                    && isActivityOwner()
+                    && request.resource.data.psychologistId == resource.data.psychologistId
+                    && request.resource.data.therapyId == resource.data.therapyId
+                    && request.resource.data.childId == resource.data.childId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.type == resource.data.type
+                    && relatedTherapyBelongsToPsychologist()
+                    && activityMatchesRelatedTherapy()
+                    && (request.resource.data.status in ['cancelled', 'completed']
+                        || activeClinicalParents(request.resource.data.therapyId,
+                                                 request.resource.data.childId, request.auth.uid))
+                    && hasValidActivityFields();
+
+      // Toda actividad persistida ya está asignada (no hay estado draft).
+      // Retirarla mediante status=cancelled conserva sesiones e historial y
+      // evita una comprobación de sesiones susceptible a carreras.
+      allow delete: if false;
+    }
+
+    // Ejecuciones infantiles: identidad derivada del perfil child y cierre
+    // inmutable. Una finalizacion exige crear su resultado en la misma escritura.
+    match /sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // Bloqueo transaccional: existe como máximo una sesión abierta por paciente.
+    match /activeExecutionSessions/{childId} {
+      allow read, write: if false;
+    }
+
+    // Resultados consolidados: un unico documento por sesion completada.
+    match /activityResults/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // Denegación por defecto para cualquier otra ruta no especificada
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

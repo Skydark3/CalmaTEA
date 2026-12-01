@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-21",
+  "timezone": "America/Bogota",
+  "avd": "Medium_Phone_API_37.0",
+  "status": "BLOCKED_ENVIRONMENT",
+  "testsExecuted": 0,
+  "testsPassed": 0,
+  "reason": "SystemServer/Zygote cannot read access.abx: Unexpected magic 00000000; isolated startup alternatives did not become usable.",
+  "wipeDataPerformed": false,
+  "applicationUninstalled": false,
+  "rc2ApkInstalled": false,
+  "deliverableApkGenerated": false,
+  "originalAvdDataHealthCertified": false,
+  "productionOperations": 0,
+  "pendingCommand": "firebase.cmd emulators:exec --project demo-calmatea-local --config tools/phase10-release-candidate-02-2026-11-21/firebase.local.json --only auth,firestore \"node tools/phase10-release-candidate-02-2026-11-21/run-local.cjs --android\""
+}

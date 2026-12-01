@@ -196,6 +196,10 @@ describe("professional execution metrics against Auth and Firestore emulators", 
     });
   });
 
+  before(async () => {
+    await require('./rc02-fixtures')(testEnv);
+  });
+
   after(async () => {
     for (const app of apps) {
       const auth = getAuth(app);

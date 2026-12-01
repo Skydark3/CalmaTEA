@@ -1,0 +1,20 @@
+{
+  "stage": "B",
+  "verdict": "ETAPA B BLOQUEADA",
+  "productionWrites": 0,
+  "deploymentExecuted": false,
+  "files": {
+    "REPORT.md": "8270bb1bc353983419fedd0cd0180e3180d067d62119d8f73cddde46fae61b75",
+    "emulator-audit-final.log": "a84576d73a8a382170ae53cc1f719f2e49fbb2ba93c890708d33885b1665cbe1",
+    "emulator-audit.log": "1d81a36e5b5ae0068acab16a42f0be418ba527d90a643502f0a9d2e2940dd86b",
+    "flutter-focused.log": "dd3c869f4e531bf7d58d8817e12623888e87ec5d132b43fa754efa87e5b52fbe",
+    "parent-integrity-final.log": "899dea0369c14e6f7aedade02bf3ef47a987457d1d1e9138cf0980d80d288562",
+    "parent-integrity-observations.json": "003a4faef1ae0f489b92210bb6a92711c1bf3ffae2bca298976e4708ecd74bd2",
+    "parent-integrity.test.cjs": "6478e795a57dbe9e68253607bd47614226b005f1ef117b07e7ff5c4e43747bb3",
+    "preflight-after-audit.json": "32ee5cd12e52661230841c4dd6873116f40707fe20dac28ed4a9b99b7116ae5c",
+    "preflight-before.json": "027727f1ca89aef9e88494643fef99dd25eda08cf01b7133807c5296423bbb30",
+    "preflight.cjs": "a007db09ec11538a9cd6dc210a9379c6f4399bca5d8835fcb6aa28fd18b00589",
+    "results.json": "3fcc1637ae514b48c78267f0a6a92bbf7a15001071199b3d306166586d1ba30d",
+    "run-emulator-audit.cjs": "e9981edff79664292cfdb4bec148743cd90f549bb062398f9b8ead4e67afa049"
+  }
+}
